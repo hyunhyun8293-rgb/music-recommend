@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<title>🎵 기분 맞춤 노래 추천</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { height: 100%; }
+
+    body {
+        font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        max-width: 600px;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: clamp(20px, 5vw, 30px);
+        text-align: center;
+    }
+
+    .header h1 {
+        font-size: clamp(20px, 5vw, 28px);
+        margin-bottom: 8px;
+    }
+
+    .header p {
+        opacity: 0.9;
+        font-size: clamp(12px, 3vw, 14px);
+    }
+
+    .content {
+        padding: clamp(18px, 5vw, 30px);
+    }
+
+    .tab-buttons {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .tab-btn {
+        flex: 1;
+        padding: 12px 6px;
+        border: 2px solid #667eea;
+        background: white;
+        color: #667eea;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: clamp(11px, 3vw, 14px);
+        font-weight: 600;
+        transition: all 0.3s;
+        min-height: 44px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tab-btn.active {
+        background: #667eea;
+        color: white;
+    }
+
+    .tab-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.4s;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    textarea {
+        width: 100%;
+        padding: 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-size: 16px;
+        resize: none;
+        height: 100px;
+        font-family: inherit;
+        transition: border 0.3s;
+    }
+
+    textarea:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .mood-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    @media (max-width: 400px) {
+        .mood-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    .mood-btn {
+        padding: 14px 8px;
+        border: 2px solid #e0e0e0;
+        background: white;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: clamp(12px, 3vw, 14px);
+        transition: all 0.3s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        min-height: 70px;
+    }
+
+    .mood-btn:hover {
+        border-color: #667eea;
+        background: #f0f2ff;
+        transform: translateY(-3px);
+    }
+
+    .mood-btn:active {
+        transform: scale(0.96);
+    }
+
+    .mood-btn .emoji {
+        font-size: clamp(20px, 5vw, 24px);
+        pointer-events: none;
+    }
+
+    .mood-btn span {
+        pointer-events: none;
+        text-align: center;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: clamp(14px, 4vw, 16px);
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 15px;
+        transition: all 0.3s;
+        min-height: 48px;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .submit-btn:active {
+        transform: scale(0.98);
+    }
+
+    .result-box {
+        margin-top: 25px;
+        padding: clamp(18px, 5vw, 25px);
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border-radius: 15px;
+        color: white;
+        display: none;
+    }
+
+    .result-box.show {
+        display: block;
+        animation: slideUp 0.5s;
+    }
+
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-mood {
+        font-size: clamp(12px, 3vw, 13px);
+        opacity: 0.9;
+        margin-bottom: 10px;
+    }
+
+    .result-song {
+        font-size: clamp(18px, 5.5vw, 22px);
+        font-weight: 700;
+        margin-bottom: 5px;
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-style: dotted;
+        word-break: keep-all;
+        color: white;
+        display: block;
+    }
+
+    .result-song:hover { opacity: 0.85; }
+    .result-song:visited { color: white; }
+
+    .result-artist {
+        font-size: clamp(14px, 4vw, 16px);
+        opacity: 0.9;
+        margin-bottom: 15px;
+        word-break: keep-all;
+    }
+
+    .link-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 5px;
+        flex-wrap: wrap;
+    }
+
+    .link-btn {
+        flex: 1;
+        min-width: 120px;
+        padding: 12px 8px;
+        background: rgba(255,255,255,0.25);
+        border: 2px solid white;
+        color: white;
+        border-radius: 8px;
+        text-align: center;
+        text-decoration: none;
+        font-size: clamp(12px, 3.5vw, 13px);
+        font-weight: 600;
+        transition: all 0.3s;
+        display: block;
+        min-height: 44px;
+        line-height: 20px;
+    }
+
+    .link-btn:hover {
+        background: rgba(255,255,255,0.45);
+        transform: translateY(-2px);
+    }
+
+    .link-btn:active {
+        transform: scale(0.97);
+    }
+
+    .link-btn:visited {
+        color: white;
+    }
+
+    .refresh-btn {
+        margin-top: 15px;
+        padding: 12px 20px;
+        background: rgba(255,255,255,0.3);
+        border: 2px solid white;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: clamp(13px, 3.5vw, 14px);
+        width: 100%;
+        min-height: 46px;
+    }
+
+    .refresh-btn:hover {
+        background: rgba(255,255,255,0.5);
+    }
+
+    .refresh-btn:active {
+        transform: scale(0.98);
+    }
+
+    .history-section {
+        margin-top: 20px;
+        max-height: 200px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .history-item {
+        padding: 12px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        font-size: clamp(12px, 3.5vw, 13px);
+        word-break: keep-all;
+    }
+
+    .history-item .time {
+        color: #999;
+        font-size: clamp(10px, 3vw, 11px);
+    }
+
+    .empty-history {
+        text-align: center;
+        color: #999;
+        padding: 30px;
+        font-size: clamp(13px, 3.5vw, 14px);
+    }
+
+    .clear-btn {
+        width: 100%;
+        padding: 12px;
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-top: 10px;
+        font-size: clamp(12px, 3.5vw, 13px);
+        min-height: 44px;
+    }
+
+    .clear-btn:active {
+        transform: scale(0.98);
+    }
+
+    ::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #ccc;
+        border-radius: 10px;
+    }
+
+    @media (max-width: 360px) {
+        body { padding: 8px; }
+        .container { border-radius: 14px; }
+        .tab-buttons { gap: 6px; }
+        .tab-btn { padding: 10px 4px; font-size: 11px; }
+        .link-btn { min-width: 100%; }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+        body { align-items: flex-start; padding: 10px; }
+        .header { padding: 14px; }
+        .content { padding: 16px; }
+        textarea { height: 70px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🎵 기분 맞춤 노래 추천</h1>
+        <p>당신의 기분에 딱 맞는 노래를 찾아드려요</p>
+    </div>
+
+    <div class="content">
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="text">✍️ 텍스트</button>
+            <button class="tab-btn" data-tab="select">📋 선택</button>
+            <button class="tab-btn" data-tab="history">📜 기록</button>
+        </div>
+
+        <div class="tab-content active" id="text-tab">
+            <textarea id="moodText" placeholder="지금 기분이나 상황을 편하게 적어주세요.&#10;예: 오늘 하루 너무 힘들고 지쳤어..."></textarea>
+            <button class="submit-btn" id="analyzeBtn">노래 추천받기 🎧</button>
+        </div>
+
+        <div class="tab-content" id="select-tab">
+            <div class="mood-grid" id="moodGrid"></div>
+        </div>
+
+        <div class="tab-content" id="history-tab">
+            <div class="history-section" id="historyList"></div>
+            <button class="clear-btn" id="clearBtn">기록 전체 삭제</button>
+        </div>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-mood" id="resultMood"></div>
+            <a class="result-song" id="resultSong" href="#" target="_blank" rel="noopener noreferrer" title="클릭하면 유튜브로 이동해요"></a>
+            <div class="result-artist" id="resultArtist"></div>
+            <div class="link-buttons">
+                <a class="link-btn" id="youtubeLink" href="#" target="_blank" rel="noopener noreferrer">🎥 YouTube</a>
+                <a class="link-btn" id="spotifyLink" href="#" target="_blank" rel="noopener noreferrer">🎧 Spotify</a>
+            </div>
+            <button class="refresh-btn" id="refreshBtn">다른 노래 추천 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+var SONG_DB = {
+    "행복": {emoji: "😊", songs: [
+        ["아이유", "좋은 날"],
+        ["악동뮤지션", "다이노소어"],
+        ["잔나비", "주저하는 연인들을 위해"],
+        ["에픽하이", "Born Hater"],
+        ["로이킴", "봄봄봄"],
+        ["볼빨간사춘기", "여행"],
+        ["딘", "instagram"],
+        ["크러쉬", "어떻게 지내"],
+        ["백예린", "Square"],
+        ["오마이걸", "다섯 번째 계절"],
+        ["십센치", "아메리카노"],
+        ["자이언티", "양화대교"],
+        ["Pharrell Williams", "Happy"],
+        ["Katy Perry", "Firework"],
+        ["Justin Timberlake", "Can't Stop the Feeling!"],
+        ["Mark Ronson ft. Bruno Mars", "Uptown Funk"],
+        ["Walk the Moon", "Shut Up and Dance"],
+        ["Kool & The Gang", "Celebration"],
+        ["ABBA", "Dancing Queen"],
+        ["Earth, Wind & Fire", "September"],
+        ["Owl City", "Fireflies"],
+        ["Train", "Hey, Soul Sister"],
+        ["Jason Mraz", "I'm Yours"],
+        ["Maroon 5", "Sunday Morning"],
+        ["OneRepublic", "Good Life"]
+    ]},
+    "슬픔": {emoji: "😢", songs: [
+        ["아이유", "밤편지"],
+        ["김광석", "서른 즈음에"],
+        ["성시경", "너의 목소리가 들려"],
+        ["박효신", "숨"],
+        ["헤이즈", "비도 오고 그래서"],
+        ["정승환", "눈사람"],
+        ["백지영", "총 맞은 것처럼"],
+        ["임재현", "사랑은 늘 도망가"],
+        ["이수", "취기를 빌려"],
+        ["나얼", "기억의 빈자리"],
+        ["다비치", "안녕이라고 말하지마"],
+        ["거미", "친구라도 될걸 그랬어"],
+        ["Adele", "Someone Like You"],
+        ["Sam Smith", "Stay With Me"],
+        ["Billie Eilish", "when the party's over"],
+        ["Lewis Capaldi", "Someone You Loved"],
+        ["James Blunt", "Goodbye My Lover"],
+        ["Coldplay", "The Scientist"],
+        ["Christina Perri", "Jar of Hearts"],
+        ["Adele", "Hello"],
+        ["Gotye ft. Kimbra", "Somebody That I Used To Know"]
+    ]},
+    "신남": {emoji: "🎉", songs: [
+        ["BTS", "Dynamite"],
+        ["BLACKPINK", "How You Like That"],
+        ["싸이", "강남스타일"],
+        ["여자아이들", "TOMBOY"],
+        ["NewJeans", "Super Shy"],
+        ["아이브", "LOVE DIVE"],
+        ["세븐틴", "손오공"],
+        ["있지", "WANNABE"],
+        ["에스파", "Next Level"],
+        ["브레이브걸스", "롤린"],
+        ["트와이스", "Cheer Up"],
+        ["(여자)아이들", "퀸카"],
+        ["Dua Lipa", "Levitating"],
+        ["The Weeknd", "Blinding Lights"],
+        ["Lady Gaga", "Bad Romance"],
+        ["David Guetta ft. Sia", "Titanium"],
+        ["Ariana Grande", "7 rings"],
+        ["Post Malone", "Sunflower"],
+        ["Calvin Harris", "Summer"],
+        ["Kesha", "Tik Tok"],
+        ["Katy Perry", "Roar"],
+        ["Miley Cyrus", "Party in the U.S.A."]
+    ]},
+    "차분함": {emoji: "😌", songs: [
+        ["적재", "별 보러 가자"],
+        ["오혁", "Chateau"],
+        ["최유리", "숲"],
+        ["잔나비", "봄날은 간다"],
+        ["Standing Egg", "오래된 노래"],
+        ["볼빨간사춘기", "우주를 줄게"],
+        ["이무진", "신호등"],
+        ["넬", "기억을 걷는 시간"],
+        ["언니네이발관", "가장 보통의 존재"],
+        ["브로콜리너마저", "졸업"],
+        ["카더가든", "사랑하긴 했었나요"],
+        ["이승윤", "파도"],
+        ["Ed Sheeran", "Perfect"],
+        ["Norah Jones", "Come Away With Me"],
+        ["John Mayer", "Slow Dancing in a Burning Room"],
+        ["Billie Eilish", "ocean eyes"],
+        ["Lord Huron", "The Night We Met"],
+        ["Bon Iver", "Skinny Love"],
+        ["Jack Johnson", "Better Together"],
+        ["Iron & Wine", "Flightless Bird, American Mouth"]
+    ]},
+    "그리움": {emoji: "🥺", songs: [
+        ["아이유", "무릎"],
+        ["폴킴", "모든 날 모든 순간"],
+        ["정승환", "이때"],
+        ["이무진", "청춘만화"],
+        ["임영웅", "다시 만날 수 있을까"],
+        ["나얼", "귀로"],
+        ["성시경", "다시 사랑한다면"],
+        ["김동률", "감사"],
+        ["아이유", "에잇"],
+        ["폴킴", "그때 그 순간 그대로"],
+        ["One Direction", "Night Changes"],
+        ["The Chainsmokers ft. Coldplay", "Something Just Like This"],
+        ["Snow Patrol", "Chasing Cars"],
+        ["Ed Sheeran", "Photograph"],
+        ["Fleetwood Mac", "Landslide"],
+        ["John Legend", "Ordinary People"]
+    ]},
+    "스트레스": {emoji: "😤", songs: [
+        ["에픽하이", "우산"],
+        ["데이식스", "한 페이지가 될 수 있게"],
+        ["검정치마", "Everything"],
+        ["국카스텐", "거울"],
+        ["잔나비", "주저하지마"],
+        ["넬", "기린"],
+        ["크래시", "미친"],
+        ["자우림", "일탈"],
+        ["YB", "흰수염고래"],
+        ["혁오", "TOMBOY"],
+        ["Linkin Park", "Numb"],
+        ["Imagine Dragons", "Believer"],
+        ["twenty one pilots", "Stressed Out"],
+        ["Green Day", "Basket Case"],
+        ["Evanescence", "Bring Me to Life"],
+        ["Panic! At The Disco", "Emperor's New Clothes"]
+    ]},
+    "사랑": {emoji: "💕", songs: [
+        ["멜로망스", "선물"],
+        ["정승환", "너였다면"],
+        ["폴킴", "너를 만나"],
+        ["악동뮤지션", "사랑을 했다"],
+        ["볼빨간사춘기", "썸탈꺼야"],
+        ["헤이즈", "나비효과"],
+        ["크러쉬", "오아시스"],
+        ["아이유", "팔레트"],
+        ["폴킴", "비"],
+        ["정은지", "사랑인가봐"],
+        ["John Legend", "All of Me"],
+        ["Bruno Mars", "Just The Way You Are"],
+        ["Taylor Swift", "Lover"],
+        ["Christina Perri", "A Thousand Years"],
+        ["Ed Sheeran", "Thinking Out Loud"],
+        ["Shawn Mendes & Camila Cabello", "Señorita"]
+    ]},
+    "이별": {emoji: "💔", songs: [
+        ["아이유", "이별의 아침"],
+        ["성시경", "두 사람"],
+        ["박효신", "야generation"],
+        ["김범수", "보고 싶다"],
+        ["백아연", "쏘쏘"],
+        ["임재범", "이 밤이 지나면"],
+        ["이하이", "한숨"],
+        ["다비치", "8282"],
+        ["거미", "그대 돌아오면"],
+        ["태연", "그대라는 시"],
+        ["Taylor Swift", "All Too Well"],
+        ["Adele", "Rolling in the Deep"],
+        ["Sam Smith", "Too Good At Goodbyes"],
+        ["Rihanna", "Stay"],
+        ["Olivia Rodrigo", "drivers license"],
+        ["Kelly Clarkson", "Since U Been Gone"]
+    ]},
+    "위로": {emoji: "🤗", songs: [
+        ["아이유", "Love poem"],
+        ["윤종신", "좋니"],
+        ["정승환", "안녕"],
+        ["헤이즈", "저녁으로"],
+        ["옥상달빛", "수고했어 오늘도"],
+        ["볼빨간사춘기", "나만 안되는 연애"],
+        ["이적", "걱정말아요 그대"],
+        ["태연", "사계"],
+        ["윤딴딴", "어떻게 이별까지 사랑하겠어, 널 사랑하는 거지"],
+        ["성시경", "좋을텐데"],
+        ["Coldplay", "Fix You"],
+        ["Rachel Platten", "Fight Song"],
+        ["Kelly Clarkson", "Stronger (What Doesn't Kill You)"],
+        ["Bill Withers", "Lean on Me"],
+        ["Christina Aguilera", "Beautiful"],
+        ["P!nk", "Perfect"]
+    ]}
+};
+
+var KEYWORD_MAP = {
+    "행복": ["행복", "기쁘", "즐거", "웃음", "최고", "만족", "뿌듯"],
+    "슬픔": ["슬프", "우울", "눈물", "속상", "울고싶", "서럽"],
+    "신남": ["신나", "흥분", "파티", "축제", "댄스", "들썩"],
+    "차분함": ["차분", "평온", "조용", "여유", "휴식", "잔잔", "고요"],
+    "그리움": ["그리워", "보고싶", "생각나", "그립"],
+    "스트레스": ["스트레스", "화나", "짜증", "답답", "지쳐", "피곤", "힘들"],
+    "사랑": ["사랑", "설레", "고백", "썸"],
+    "이별": ["이별", "헤어", "끝났", "헤어졌"],
+    "위로": ["위로", "괜찮아", "힘내", "토닥", "안아줘"]
+};
+
+var currentMood = null;
+
+var tabBtns = document.querySelectorAll('.tab-btn');
+var tabContents = document.querySelectorAll('.tab-content');
+var moodGrid = document.getElementById('moodGrid');
+var analyzeBtn = document.getElementById('analyzeBtn');
+var moodTextInput = document.getElementById('moodText');
+var resultBox = document.getElementById('resultBox');
+var resultMood = document.getElementById('resultMood');
+var resultSong = document.getElementById('resultSong');
+var resultArtist = document.getElementById('resultArtist');
+var refreshBtn = document.getElementById('refreshBtn');
+var historyList = document.getElementById('historyList');
+var clearBtn = document.getElementById('clearBtn');
+var youtubeLink = document.getElementById('youtubeLink');
+var spotifyLink = document.getElementById('spotifyLink');
+
+function switchTab(tabName) {
+    for (var i = 0; i < tabContents.length; i++) tabContents[i].classList.remove('active');
+    for (var j = 0; j < tabBtns.length; j++) tabBtns[j].classList.remove('active');
+
+    document.getElementById(tabName + '-tab').classList.add('active');
+
+    for (var k = 0; k < tabBtns.length; k++) {
+        if (tabBtns[k].getAttribute('data-tab') === tabName) {
+            tabBtns[k].classList.add('active');
+        }
+    }
+
+    resultBox.classList.remove('show');
+
+    if (tabName === 'history') renderHistory();
+}
+
+for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener('click', function() {
+        switchTab(this.getAttribute('data-tab'));
+    });
+}
+
+function initMoodGrid() {
+    moodGrid.innerHTML = '';
+    for (var mood in SONG_DB) {
+        if (SONG_DB.hasOwnProperty(mood)) createMoodButton(mood);
+    }
+}
+
+function createMoodButton(m) {
+    var btn = document.createElement('button');
+    btn.className = 'mood-btn';
+    btn.type = 'button';
+
+    var emojiSpan = document.createElement('span');
+    emojiSpan.className = 'emoji';
+    emojiSpan.textContent = SONG_DB[m].emoji;
+
+    var textSpan = document.createElement('span');
+    textSpan.textContent = m;
+
+    btn.appendChild(emojiSpan);
+    btn.appendChild(textSpan);
+
+    btn.addEventListener('click', function() {
+        currentMood = m;
+        showRecommendation(m);
+    });
+
+    moodGrid.appendChild(btn);
+}
+
+function analyzeMoodText() {
+    var text = moodTextInput.value.trim();
+    if (!text) { alert('기분이나 상황을 입력해주세요!'); return; }
+
+    var scores = {};
+    for (var mood in KEYWORD_MAP) {
+        if (KEYWORD_MAP.hasOwnProperty(mood)) {
+            scores[mood] = 0;
+            var keywords = KEYWORD_MAP[mood];
+            for (var i = 0; i < keywords.length; i++) {
+                if (text.indexOf(keywords[i]) !== -1) scores[mood]++;
+            }
+        }
+    }
+
+    var maxScore = 0;
+    for (var m in scores) {
+        if (scores.hasOwnProperty(m) && scores[m] > maxScore) maxScore = scores[m];
+    }
+
+    if (maxScore === 0) {
+        alert('감정을 정확히 파악하지 못했어요. "직접 선택" 탭에서 골라보세요!');
+        return;
+    }
+
+    var candidates = [];
+    for (var mm in scores) {
+        if (scores.hasOwnProperty(mm) && scores[mm] === maxScore) candidates.push(mm);
+    }
+
+    var bestMood = candidates[Math.floor(Math.random() * candidates.length)];
+    currentMood = bestMood;
+    showRecommendation(bestMood);
+}
+
+analyzeBtn.addEventListener('click', analyzeMoodText);
+
+function getRandomSong(mood) {
+    var songs = SONG_DB[mood].songs;
+    var history = getHistory();
+    var recentSongs = [];
+    var start = Math.max(0, history.length - 5);
+    for (var i = start; i < history.length; i++) recentSongs.push(history[i].song);
+
+    var filtered = songs.filter(function(s) {
+        return recentSongs.indexOf(s[0] + ' - ' + s[1]) === -1;
+    });
+
+    var pool = filtered.length > 0 ? filtered : songs;
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function buildSearchQuery(artist, title) {
+    return artist + ' ' + title;
+}
+
+function showRecommendation(mood) {
+    var song = getRandomSong(mood);
+    var artist = song[0];
+    var title = song[1];
+
+    resultMood.textContent = SONG_DB[mood].emoji + ' 감지된 기분: ' + mood;
+    resultSong.textContent = title;
+    resultArtist.textContent = artist;
+    resultBox.classList.add('show');
+
+    var query = buildSearchQuery(artist, title);
+    var encodedQuery = encodeURIComponent(query);
+
+    var ytUrl = 'https://www.youtube.com/results?search_query=' + encodedQuery;
+    var spotifyUrl = 'https://open.spotify.com/search/' + encodedQuery;
+
+    resultSong.href = ytUrl;
+    youtubeLink.href = ytUrl;
+    spotifyLink.href = spotifyUrl;
+
+    saveHistory(mood, artist + ' - ' + title);
+
+    resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+refreshBtn.addEventListener('click', function() {
+    if (currentMood) showRecommendation(currentMood);
+});
+
+function getHistory() {
+    try {
+        var data = localStorage.getItem('songHistory');
+        return data ? JSON.parse(data) : [];
+    } catch (e) { return []; }
+}
+
+function saveHistory(mood, song) {
+    var history = getHistory();
+    history.push({ time: new Date().toLocaleString('ko-KR'), mood: mood, song: song });
+    try {
+        localStorage.setItem('songHistory', JSON.stringify(history));
+    } catch (e) { console.log('저장 실패:', e); }
+}
+
+function renderHistory() {
+    var history = getHistory();
+    if (history.length === 0) {
+        historyList.innerHTML = '<div class="empty-history">아직 추천 기록이 없어요 📭</div>';
+        return;
+    }
+    var html = '';
+    for (var i = history.length - 1; i >= 0; i--) {
+        var h = history[i];
+        html += '<div class="history-item">' +
+                '<strong>' + h.mood + '</strong> → ' + h.song +
+                '<div class="time">' + h.time + '</div>' +
+                '</div>';
+    }
+    historyList.innerHTML = html;
+}
+
+clearBtn.addEventListener('click', function() {
+    if (confirm('모든 기록을 삭제하시겠어요?')) {
+        localStorage.removeItem('songHistory');
+        renderHistory();
+    }
+});
+
+initMoodGrid();
+</script>
+
+</body>
+</html>
